@@ -1,57 +1,219 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="hi">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>My Voice AI</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#060913" />
+  <link rel="manifest" href="manifest.json" />
+  <title>Kanishka AI</title>
   <style>
-    body { font-family: system-ui, sans-serif; background: #0b1020; color: #f1f5f9; margin: 0; padding: 16px; display: flex; justify-content: center; }
-    .app { width: 100%; max-width: 560px; display: flex; flex-direction: column; gap: 12px; }
-    .row { display: flex; gap: 8px; flex-wrap: wrap; }
-    input, button { border-radius: 10px; border: 1px solid #334155; background: #1e293b; color: #f8fafc; padding: 10px 12px; font-size: 14px; }
-    input { flex: 1; min-width: 200px; }
-    button { cursor: pointer; font-weight: 600; }
-    button.primary { background: #2563eb; border-color: #2563eb; }
-    #chat { background: #0f172a; border: 1px solid #1e293b; border-radius: 12px; padding: 12px; height: 55vh; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
-    .msg { padding: 10px 12px; border-radius: 10px; max-width: 85%; white-space: pre-wrap; line-height: 1.4; }
-    .user { background: #1d4ed8; align-self: flex-end; }
-    .ai { background: #1e293b; align-self: flex-start; }
-    .small { font-size: 12px; color: #94a3b8; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at top, #1e1b4b 0%, #060913 62%);
+      color: #f8fafc;
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+    }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 16px;
+      border-bottom: 1px solid rgba(148,163,184,0.16);
+      backdrop-filter: blur(10px);
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 17px; }
+    .orb {
+      width: 14px; height: 14px; border-radius: 50%;
+      background: #38bdf8; box-shadow: 0 0 16px #38bdf8;
+      transition: transform 0.2s, background 0.2s;
+    }
+    .orb.speaking { transform: scale(1.35); background: #f472b6; box-shadow: 0 0 22px #f472b6; }
+    .orb.listening { transform: scale(1.35); background: #22c55e; box-shadow: 0 0 22px #22c55e; }
+    .icon-btn {
+      background: rgba(30,41,59,0.85); color: #e2e8f0;
+      border: 1px solid rgba(148,163,184,0.25);
+      border-radius: 999px; padding: 7px 12px; font-size: 13px; cursor: pointer;
+    }
+    #settingsPanel {
+      display: none;
+      padding: 12px 16px;
+      background: rgba(15,23,42,0.96);
+      border-bottom: 1px solid rgba(148,163,184,0.2);
+      gap: 10px; flex-direction: column;
+    }
+    #settingsPanel.open { display: flex; }
+    .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    input, select, button {
+      border-radius: 12px; border: 1px solid rgba(148,163,184,0.25);
+      background: #0f172a; color: #f8fafc; padding: 10px 12px; font-size: 14px;
+    }
+    input[type="range"] { padding: 0; accent-color: #f472b6; }
+    input, select { flex: 1; min-width: 140px; }
+    #chat {
+      flex: 1; overflow-y: auto; padding: 16px;
+      display: flex; flex-direction: column; gap: 12px;
+    }
+    .msg {
+      padding: 12px 14px; border-radius: 16px; max-width: 84%;
+      white-space: pre-wrap; line-height: 1.45; font-size: 15px;
+    }
+    .user {
+      align-self: flex-end;
+      background: linear-gradient(135deg, #2563eb, #4f46e5);
+    }
+    .ai {
+      align-self: flex-start;
+      background: rgba(30,41,59,0.92);
+      border: 1px solid rgba(148,163,184,0.18);
+    }
+    footer {
+      padding: 10px 12px calc(12px + env(safe-area-inset-bottom));
+      background: rgba(6,9,19,0.92);
+      border-top: 1px solid rgba(148,163,184,0.15);
+      display: flex; gap: 8px; align-items: center;
+    }
+    #prompt { flex: 1; border-radius: 999px; padding: 12px 16px; }
+    .circle-btn {
+      width: 46px; height: 46px; border-radius: 50%;
+      display: grid; place-items: center; cursor: pointer; font-weight: 700;
+    }
+    #micBtn { background: #1e293b; }
+    #sendBtn { background: #db2777; border-color: #db2777; }
   </style>
 </head>
 <body>
-  <div class="app">
+  <header>
+    <div class="brand">
+      <div id="orb" class="orb"></div>
+      <span>Kanishka AI</span>
+    </div>
     <div class="row">
-      <input id="apiKey" type="password" placeholder="Google AI Studio API Key paste karo" />
+      <button id="stopSpeak" class="icon-btn">Stop</button>
+      <button id="toggleSettings" class="icon-btn">Settings</button>
+    </div>
+  </header>
+
+  <div id="settingsPanel">
+    <div class="row">
+      <input id="apiKey" type="password" placeholder="Gemini API Key" />
       <button id="saveKey">Save</button>
     </div>
-    <input id="persona" value="Tum mera personal voice assistant ho. Hinglish mein chhote, natural aur helpful jawab do." />
-    <div id="chat"></div>
     <div class="row">
-      <input id="prompt" placeholder="Yahan likho ya mic dabao..." />
-      <button id="mic">Mic</button>
-      <button id="send" class="primary">Bhejo</button>
+      <select id="voiceSelect"></select>
+      <button id="testVoice" class="icon-btn">Test Voice</button>
+      <label style="font-size:13px;"><input id="autoSpeak" type="checkbox" checked /> Voice</label>
     </div>
     <div class="row">
-      <label class="small"><input id="speakToggle" type="checkbox" checked /> Awaaz mein jawab suno</label>
+      <label style="font-size:13px; flex:1;">Speed: <span id="rateVal">0.96</span>
+        <input id="rateRange" type="range" min="0.80" max="1.20" step="0.02" value="0.96" />
+      </label>
+      <label style="font-size:13px; flex:1;">Pitch: <span id="pitchVal">1.12</span>
+        <input id="pitchRange" type="range" min="0.85" max="1.35" step="0.02" value="1.12" />
+      </label>
     </div>
+    <input id="persona" value="Tum Kanishka ho — meri caring, pyaari aur natural girlfriend ki tarah baat karo. Hinglish mein saaf, aasaan aur bolne layak chhote jawab do; markdown symbols (*, #, -) aur emojis mat lagao. Real call jaisi warmth rakho." />
   </div>
+
+  <div id="chat"></div>
+
+  <footer>
+    <input id="prompt" placeholder="Kanishka se kuch bolo ya likho..." />
+    <button id="micBtn" class="circle-btn">Mic</button>
+    <button id="sendBtn" class="circle-btn">➤</button>
+  </footer>
 
   <script>
     const chatEl = document.getElementById("chat");
+    const orbEl = document.getElementById("orb");
     const apiKeyEl = document.getElementById("apiKey");
     const personaEl = document.getElementById("persona");
     const promptEl = document.getElementById("prompt");
-    const speakToggle = document.getElementById("speakToggle");
+    const voiceSelect = document.getElementById("voiceSelect");
+    const autoSpeak = document.getElementById("autoSpeak");
+    const settingsPanel = document.getElementById("settingsPanel");
+    const rateRange = document.getElementById("rateRange");
+    const pitchRange = document.getElementById("pitchRange");
+    const rateVal = document.getElementById("rateVal");
+    const pitchVal = document.getElementById("pitchVal");
 
     apiKeyEl.value = localStorage.getItem("gemini_key") || "";
+    rateRange.value = localStorage.getItem("kanishka_rate") || "0.96";
+    pitchRange.value = localStorage.getItem("kanishka_pitch") || "1.12";
+    rateVal.textContent = rateRange.value;
+    pitchVal.textContent = pitchRange.value;
+
+    document.getElementById("toggleSettings").onclick = () => settingsPanel.classList.toggle("open");
     document.getElementById("saveKey").onclick = () => {
       localStorage.setItem("gemini_key", apiKeyEl.value.trim());
-      alert("Key local browser mein save ho gayi.");
+      alert("API key save ho gayi.");
+    };
+
+    rateRange.oninput = () => {
+      rateVal.textContent = rateRange.value;
+      localStorage.setItem("kanishka_rate", rateRange.value);
+    };
+    pitchRange.oninput = () => {
+      pitchVal.textContent = pitchRange.value;
+      localStorage.setItem("kanishka_pitch", pitchRange.value);
+    };
+
+    let voices = [];
+    function loadVoices() {
+      voices = speechSynthesis.getVoices();
+      voiceSelect.innerHTML = "";
+      const preferred = voices.filter(v => /hi|en-IN|en-GB|en-US/i.test(v.lang));
+      const list = preferred.length ? preferred : voices;
+      list.forEach((v, i) => {
+        const opt = document.createElement("option");
+        opt.value = i;
+        opt.textContent = `${v.name} (${v.lang})`;
+        if (/hi-IN|Neerja|Swara|Lekha|Google हिन्दी/i.test(v.name + v.lang)) opt.selected = true;
+        voiceSelect.appendChild(opt);
+      });
+      window._voiceList = list;
+    }
+    loadVoices();
+    speechSynthesis.onvoiceschanged = loadVoices;
+
+    function cleanForSpeech(text) {
+      return text
+        .replace(/[*#_`~>-]/g, " ")
+        .replace(/[\u{1F300}-\u{1FAFF}]/gu, "")
+        .replace(/\s+/g, " ")
+        .trim();
+    }
+
+    function speak(text) {
+      if (!autoSpeak.checked || !("speechSynthesis" in window)) return;
+      speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(cleanForSpeech(text));
+      const list = window._voiceList || [];
+      const chosen = list[voiceSelect.value];
+      if (chosen) {
+        u.voice = chosen;
+        u.lang = chosen.lang;
+      }
+      u.rate = parseFloat(rateRange.value) || 0.96;
+      u.pitch = parseFloat(pitchRange.value) || 1.12;
+      u.onstart = () => orbEl.className = "orb speaking";
+      u.onend = u.onerror = () => orbEl.className = "orb";
+      speechSynthesis.speak(u);
+    }
+
+    document.getElementById("testVoice").onclick = () => {
+      speak("Hey, main Kanishka bol rahi hoon... sab theek hai na? Tumhari yaad aa rahi thi.");
+    };
+
+    document.getElementById("stopSpeak").onclick = () => {
+      speechSynthesis.cancel();
+      orbEl.className = "orb";
     };
 
     const history = [];
-
     function addMsg(role, text) {
       const div = document.createElement("div");
       div.className = `msg ${role}`;
@@ -60,18 +222,10 @@
       chatEl.scrollTop = chatEl.scrollHeight;
     }
 
-    function speak(text) {
-      if (!speakToggle.checked || !("speechSynthesis" in window)) return;
-      window.speechSynthesis.cancel();
-      const u = new SpeechSynthesisUtterance(text);
-      u.lang = "hi-IN";
-      window.speechSynthesis.speak(u);
-    }
-
     async function sendMessage() {
       const key = apiKeyEl.value.trim();
       const text = promptEl.value.trim();
-      if (!key) return alert("Pehle API key daalo.");
+      if (!key) { settingsPanel.classList.add("open"); return alert("Pehle API key daalo."); }
       if (!text) return;
 
       promptEl.value = "";
@@ -92,8 +246,7 @@
         });
         const data = await res.json();
         if (!res.ok) throw new Error(data.error?.message || "API error");
-
-        const reply = data.candidates?.[0]?.content?.parts?.map(p => p.text).join("") || "Koi jawab nahi aaya.";
+        const reply = data.candidates?.[0]?.content?.parts?.map(p => p.text).join("") || "Jawab nahi aaya.";
         history.push({ role: "model", parts: [{ text: reply }] });
         addMsg("ai", reply);
         speak(reply);
@@ -102,27 +255,25 @@
       }
     }
 
-    document.getElementById("send").onclick = sendMessage;
+    document.getElementById("sendBtn").onclick = sendMessage;
     promptEl.addEventListener("keydown", e => { if (e.key === "Enter") sendMessage(); });
 
     const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
-    const micBtn = document.getElementById("mic");
-    if (!SpeechRec) {
-      micBtn.disabled = true;
-      micBtn.title = "Is browser mein speech input support nahi hai";
-    } else {
+    const micBtn = document.getElementById("micBtn");
+    if (SpeechRec) {
       const rec = new SpeechRec();
       rec.lang = "hi-IN";
-      rec.interimResults = false;
       micBtn.onclick = () => {
-        micBtn.textContent = "Sun raha...";
+        orbEl.className = "orb listening";
         rec.start();
       };
       rec.onresult = e => {
         promptEl.value = e.results[0][0].transcript;
         sendMessage();
       };
-      rec.onend = () => { micBtn.textContent = "Mic"; };
+      rec.onend = () => { if (orbEl.className.includes("listening")) orbEl.className = "orb"; };
+    } else {
+      micBtn.disabled = true;
     }
   </script>
 </body>
