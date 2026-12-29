@@ -1,0 +1,8 @@
+{
+  "name": "Kanishka AI",
+  "short_name": "Kanishka AI",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#060913",
+  "theme_color": "#060913"
+}
